@@ -47,6 +47,7 @@ class Product extends Model
             'rating_avg' => 'float',
             'review_count' => 'integer',
             'sold_count' => 'integer',
+            'video_count' => 'integer',
         ];
     }
 
@@ -89,6 +90,35 @@ class Product extends Model
     public function images(): HasMany
     {
         return $this->hasMany(ProductImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function videos(): HasMany
+    {
+        return $this->hasMany(ProductVideo::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function hasVideo(): bool
+    {
+        return (int) $this->video_count > 0;
+    }
+
+    /**
+     * Isi galeri halaman produk: foto sampul, lalu video, lalu foto lainnya.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function galleryItems(): array
+    {
+        $photos = $this->images->map(fn (ProductImage $image) => ['type' => 'image', 'id' => $image->id, 'url' => $image->url()]);
+        $videos = $this->videos->map(fn (ProductVideo $video) => [
+            'type' => $video->isYoutube() ? 'youtube' : 'video',
+            'id' => 'video-'.$video->id,
+            'url' => $video->url(),
+            'embed' => $video->embedUrl(),
+            'thumb' => $video->thumbnailUrl(),
+        ]);
+
+        return $photos->take(1)->concat($videos)->concat($photos->slice(1))->values()->all();
     }
 
     public function coverImage(): HasOne

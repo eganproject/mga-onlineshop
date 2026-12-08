@@ -14,6 +14,10 @@ export default (config) => ({
     basePrice: config.defaultPrice ?? '',
     images: config.images, // [{ id, url, removed }]
     uploads: [], // [{ url, name }]
+    videos: config.videos ?? [], // [{ id, youtube, url, thumb, size, removed }]
+    videoUploads: [], // [{ url, name, size }]
+    youtubeRows: (config.youtubeUrls ?? []).map((url) => ({ uid: uid(), url })),
+    videoError: '',
     // Error validasi ikut objek varian, jadi tetap di baris yang benar saat baris lain dihapus.
     variants: config.variants.map((v, i) => ({
         uid: crypto.randomUUID?.() ?? Math.random(),
@@ -40,6 +44,45 @@ export default (config) => ({
 
     get remainingSlots() {
         return this.maxImages - this.activeImages.length - this.uploads.length;
+    },
+
+    get remainingVideoSlots() {
+        const links = this.youtubeRows.filter((row) => row.url.trim() !== '').length;
+        return config.maxVideos - this.videos.filter((video) => !video.removed).length - this.videoUploads.length - links;
+    },
+
+    formatSize(bytes) {
+        if (!bytes) return '';
+        return bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.ceil(bytes / 1024)} KB`;
+    },
+
+    addYoutube() {
+        this.youtubeRows.push({ uid: uid(), url: '' });
+        this.$nextTick(() => document.getElementById(`youtube-${this.youtubeRows.at(-1).uid}`)?.focus());
+    },
+
+    /** Cek ukuran & format di browser dulu, supaya admin tidak menunggu unggahan besar yang pasti ditolak. */
+    previewVideos(event) {
+        this.videoError = '';
+        const files = Array.from(event.target.files);
+        const tooBig = files.find((file) => file.size > config.maxVideoBytes);
+        const badType = files.find((file) => !/\.(mp4|webm|m4v)$/i.test(file.name));
+        if (tooBig || badType) {
+            this.videoError = tooBig
+                ? `${tooBig.name} (${this.formatSize(tooBig.size)}) melebihi batas ${this.formatSize(config.maxVideoBytes)}. Unggah ke YouTube lalu tempel link-nya, atau kecilkan videonya.`
+                : `${badType.name}: format harus MP4 atau WebM.`;
+            this.clearVideos(false);
+            return;
+        }
+        this.videoUploads.forEach((upload) => URL.revokeObjectURL(upload.url));
+        this.videoUploads = files.map((file) => ({ url: URL.createObjectURL(file), name: file.name, size: file.size }));
+    },
+
+    clearVideos(resetError = true) {
+        this.videoUploads.forEach((upload) => URL.revokeObjectURL(upload.url));
+        this.videoUploads = [];
+        if (this.$refs.videoInput) this.$refs.videoInput.value = '';
+        if (resetError) this.videoError = '';
     },
 
     move(index, step) {

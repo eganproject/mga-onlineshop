@@ -28,6 +28,13 @@
         'defaultPrice' => old('price', $product->price),
         'tiers' => array_values((array) old('wholesale_tiers', $product->has_variants ? [] : ($product->wholesale_tiers ?? []))),
         'maxImages' => \App\Http\Requests\Admin\ProductRequest::MAX_IMAGES,
+        'videos' => $product->videos->map(fn ($v) => [
+            'id' => $v->id, 'youtube' => $v->isYoutube(), 'url' => $v->url(), 'thumb' => $v->thumbnailUrl(),
+            'size' => $v->size, 'removed' => in_array($v->id, array_map('intval', (array) old('remove_videos', []))),
+        ])->values(),
+        'youtubeUrls' => array_values(array_filter((array) old('youtube_urls', []), 'filled')),
+        'maxVideos' => \App\Models\ProductVideo::maxVideos(),
+        'maxVideoBytes' => \App\Models\ProductVideo::maxUploadKb() * 1024,
         // Pesan error per baris varian: [index => [pesan, ...]].
         'variantErrors' => collect($errors->getMessages())
             ->filter(fn ($m, $key) => preg_match('/^variants\.\d+\./', $key))
@@ -78,7 +85,7 @@
                     <div class="flex items-center gap-1">
                         <h2 class="font-bold text-stone-900">Foto produk</h2>
                         <x-tooltip label="Foto produk" text="Foto pertama (sampul) tampil di kartu produk: katalog, Best Seller, pencarian, dan keranjang. Semua foto tampil di galeri halaman produk."
-                                   :tips="['Rasio 1:1 (persegi), min. 1000×1000 px supaya tetap tajam saat diperbesar.', 'Taruh produk di tengah dengan ruang kosong ±10% di kiri-kanan: di katalog desktop foto dipotong jadi 4:5, di HP tampil persegi.', 'Latar polos & terang dengan cahaya rata membuat katalog terlihat rapi.', 'Foto berikutnya: sisi belakang, detail, dan contoh saat dipakai.']" />
+                                   :tips="['Rasio 1:1 (persegi), min. 1000×1000 px supaya tetap tajam saat diperbesar.', 'Foto tampil utuh (tidak dipotong) di katalog & galeri. Foto yang tidak persegi diberi latar putih di sisinya.', 'Latar polos & terang dengan cahaya rata membuat katalog terlihat rapi.', 'Foto berikutnya: sisi belakang, detail, dan contoh saat dipakai.']" />
                     </div>
                     <p class="text-xs text-stone-500">Foto pertama jadi sampul. Maks {{ $formConfig['maxImages'] }} foto, JPG/PNG/WebP 2 MB.</p>
                 </div>
@@ -123,6 +130,80 @@
                 <p x-show="remainingSlots < 0" class="mt-2 text-xs font-semibold text-rose-600">Jumlah foto melebihi batas. Kurangi foto yang dipilih.</p>
                 <x-input-error for="images" />
                 @foreach ($errors->get('images.*') as $messages)
+                    <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $messages[0] }}</p>
+                @endforeach
+            </div>
+
+            {{-- Video --}}
+            @php($maxVideoMb = round(\App\Models\ProductVideo::maxUploadKb() / 1024))
+            <div class="card p-6">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-1">
+                        <h2 class="font-bold text-stone-900">Video produk</h2>
+                        <x-tooltip label="Video produk" text="Tampil di galeri halaman produk, tepat setelah foto sampul. Kartu produk di katalog diberi tanda “Video”."
+                                   :tips="['Durasi 15–60 detik: tunjukkan cara pasang, ukuran asli, dan detail bahan.', 'Rekam tegak lurus atau persegi (1:1) supaya pas di galeri HP.', 'Video besar/panjang lebih baik diunggah ke YouTube lalu tempel link-nya: hemat ruang server & lebih lancar diputar.', 'File unggahan: MP4 (H.264) atau WebM. Video .mov dari iPhone ubah dulu ke MP4.']" />
+                    </div>
+                    <p class="text-xs text-stone-500">Maks {{ $formConfig['maxVideos'] }} video. Link YouTube, atau file MP4/WebM maks {{ $maxVideoMb }} MB.</p>
+                </div>
+
+                <div x-show="videos.length || videoUploads.length" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    <template x-for="video in videos" :key="video.id">
+                        <div class="flex items-center gap-3 rounded-2xl border border-stone-200 p-2.5" :class="video.removed && 'opacity-40'">
+                            <div class="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg bg-black">
+                                <template x-if="video.thumb"><img :src="video.thumb" alt="" class="size-full object-cover" loading="lazy"></template>
+                                <template x-if="!video.thumb"><video :src="`${video.url}#t=0.5`" preload="metadata" muted playsinline class="size-full object-cover"></video></template>
+                                <span class="absolute inset-0 grid place-items-center"><span class="grid size-7 place-items-center rounded-full bg-black/60 text-white"><x-icon name="play" class="size-3.5" /></span></span>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-semibold text-stone-900" x-text="video.youtube ? 'YouTube' : 'Video unggahan'"></p>
+                                <a x-init="$el.href = video.url" target="_blank" rel="noopener" class="block truncate text-xs text-stone-500 hover:underline" x-text="video.youtube ? video.url.replace('https://www.', '') : formatSize(video.size)"></a>
+                                <template x-if="video.removed"><input type="hidden" name="remove_videos[]" :value="video.id"></template>
+                            </div>
+                            <button type="button" @click="video.removed = !video.removed" class="rounded-lg p-1.5 hover:bg-stone-100" :class="video.removed ? 'text-stone-700' : 'text-rose-600'" :title="video.removed ? 'Batal hapus' : 'Hapus video'">
+                                <span x-show="!video.removed"><x-icon name="trash" class="size-4" /></span>
+                                <span x-show="video.removed"><x-icon name="refresh" class="size-4" /></span>
+                            </button>
+                        </div>
+                    </template>
+                    <template x-for="upload in videoUploads" :key="upload.url">
+                        <div class="flex items-center gap-3 rounded-2xl border-2 border-dashed border-brand-300 p-2.5">
+                            <video :src="upload.url" preload="metadata" muted playsinline class="aspect-video w-24 shrink-0 rounded-lg bg-black object-cover"></video>
+                            <div class="min-w-0 flex-1">
+                                <p class="truncate text-sm font-semibold text-stone-900" x-text="upload.name"></p>
+                                <p class="text-xs text-stone-500"><span x-text="formatSize(upload.size)"></span> · diunggah saat disimpan</p>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="mt-4 space-y-2">
+                    <template x-for="(row, index) in youtubeRows" :key="row.uid">
+                        <div class="flex items-center gap-2">
+                            <label class="sr-only" x-bind:for="`youtube-${row.uid}`">Link YouTube</label>
+                            <input type="url" x-bind:id="`youtube-${row.uid}`" name="youtube_urls[]" x-model="row.url" class="input min-w-0 flex-1" placeholder="https://youtu.be/… atau link YouTube Shorts" inputmode="url">
+                            <button type="button" @click="youtubeRows.splice(index, 1)" class="rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-rose-600" title="Hapus link"><x-icon name="x" class="size-4" /></button>
+                        </div>
+                    </template>
+                    @foreach ($errors->get('youtube_urls.*') as $messages)
+                        <p class="text-xs font-medium text-rose-600">{{ $messages[0] }}</p>
+                    @endforeach
+                </div>
+
+                <div x-show="remainingVideoSlots > 0" class="mt-3 flex flex-wrap gap-2">
+                    <button type="button" @click="addYoutube()" class="btn btn-secondary"><x-icon name="link" class="size-4" /> Tempel link YouTube</button>
+                    <label class="btn btn-secondary cursor-pointer">
+                        <x-icon name="upload" class="size-4" /> Unggah video
+                        <input type="file" name="videos[]" multiple accept="video/mp4,video/webm,.mp4,.webm,.m4v" class="sr-only" x-ref="videoInput" @change="previewVideos($event)">
+                    </label>
+                </div>
+                <p x-show="videoUploads.length" class="mt-3 text-xs text-stone-500">
+                    <span x-text="videoUploads.length"></span> video baru akan diunggah saat disimpan (bisa beberapa saat, jangan tutup halaman).
+                    <button type="button" @click="clearVideos()" class="font-semibold text-rose-600 hover:underline">Batalkan</button>
+                </p>
+                <p x-show="videoError" x-text="videoError" class="mt-2 text-xs font-semibold text-rose-600"></p>
+                <p x-show="remainingVideoSlots < 0" class="mt-2 text-xs font-semibold text-rose-600">Jumlah video melebihi batas. Kurangi video yang dipilih.</p>
+                <x-input-error for="videos" />
+                @foreach ($errors->get('videos.*') as $messages)
                     <p class="mt-1.5 text-xs font-medium text-rose-600">{{ $messages[0] }}</p>
                 @endforeach
             </div>

@@ -41,12 +41,18 @@ Rapikan PHP produksi di `/etc/php/8.3/fpm/php.ini`:
 
 ```ini
 expose_php = Off
-upload_max_filesize = 20M
-post_max_size = 25M
+upload_max_filesize = 64M   ; video produk maks 50 MB (PRODUCT_VIDEO_MAX_MB)
+post_max_size = 80M
 memory_limit = 256M
 opcache.enable = 1
 opcache.validate_timestamps = 0   ; deploy.sh me-reload PHP-FPM setelah update
 ```
+
+Batas unggah video produk = nilai terkecil dari `PRODUCT_VIDEO_MAX_MB` (bawaan 50), `upload_max_filesize`, dan
+`post_max_size`; form admin otomatis menampilkan batas yang berlaku. Samakan `client_max_body_size` Nginx
+(lihat `deploy/nginx.conf.example`), kalau tidak unggahan besar ditolak Nginx dengan error 413. Bila memakai
+`SECURITY_CSP`, izinkan `https://www.youtube-nocookie.com` (frame-src) dan `https://i.ytimg.com` (img-src)
+untuk video YouTube.
 
 ### 2. Buat database
 

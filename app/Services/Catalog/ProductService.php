@@ -6,6 +6,7 @@ use App\Enums\StockMovementType;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Models\ProductVideo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -21,10 +22,11 @@ class ProductService
     /**
      * @param  array<string, mixed>  $data  Data tervalidasi dari ProductRequest.
      * @param  list<UploadedFile>  $uploads
+     * @param  list<UploadedFile>  $videoUploads
      */
-    public function save(Product $product, array $data, array $uploads = []): Product
+    public function save(Product $product, array $data, array $uploads = [], array $videoUploads = []): Product
     {
-        return DB::transaction(function () use ($product, $data, $uploads) {
+        return DB::transaction(function () use ($product, $data, $uploads, $videoUploads) {
             $isNew = ! $product->exists;
             $hasVariants = (bool) ($data['has_variants'] ?? false);
 
@@ -47,6 +49,7 @@ class ProductService
             $product->save();
 
             $this->syncImages($product, $data['image_order'] ?? [], $data['remove_images'] ?? [], $uploads);
+            $this->syncVideos($product, $data['remove_videos'] ?? [], $data['youtube_urls'] ?? [], $videoUploads);
 
             if ($hasVariants) {
                 $this->syncVariants($product, $data['variants']);
@@ -64,6 +67,7 @@ class ProductService
     {
         DB::transaction(function () use ($product) {
             $product->images()->get()->each->delete();
+            $product->videos()->get()->each->delete();
             $product->delete();
         });
     }
@@ -89,6 +93,41 @@ class ProductService
         }
 
         $product->unsetRelation('coverImage')->unsetRelation('images');
+    }
+
+    /**
+     * Hapus video yang ditandai, lalu tambahkan link YouTube & unggahan baru di belakang.
+     *
+     * @param  list<UploadedFile>  $uploads
+     */
+    private function syncVideos(Product $product, array $remove, array $youtubeUrls, array $uploads): void
+    {
+        $product->videos()->whereKey($remove)->get()->each->delete();
+
+        $existing = $product->videos()->get();
+        $position = (int) ($existing->max('sort_order') ?? -1) + 1;
+        $known = $existing->pluck('youtube_id')->filter();
+
+        foreach ($youtubeUrls as $url) {
+            $id = ProductVideo::parseYoutubeId($url);
+            if ($id === null || $known->contains($id)) {
+                continue;
+            }
+            $known->push($id);
+            $product->videos()->create(['source' => ProductVideo::SOURCE_YOUTUBE, 'youtube_id' => $id, 'sort_order' => $position++]);
+        }
+
+        foreach ($uploads as $file) {
+            $product->videos()->create([
+                'source' => ProductVideo::SOURCE_UPLOAD,
+                'path' => $file->store('products/videos', 'public'),
+                'size' => $file->getSize(),
+                'sort_order' => $position++,
+            ]);
+        }
+
+        $product->forceFill(['video_count' => $product->videos()->count()])->saveQuietly();
+        $product->unsetRelation('videos');
     }
 
     private function syncVariants(Product $product, array $rows): void

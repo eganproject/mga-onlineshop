@@ -42,7 +42,8 @@
         @php
             $variants = $product->activeVariants;
             $pageConfig = [
-                'images' => $product->images->map(fn ($i) => ['id' => $i->id, 'url' => $i->url()])->values(),
+                // Foto + video galeri (lihat Product::galleryItems), urutan sama dengan slide di bawah.
+                'images' => $gallery = $product->galleryItems(),
                 'variants' => $variants->map(fn ($v) => [
                     'id' => $v->id, 'name' => $v->name, 'price' => $v->price, 'compare_at_price' => $v->compare_at_price,
                     'stock' => $v->stock, 'image_id' => $v->product_image_id, 'sku' => $v->sku,
@@ -63,7 +64,7 @@
             ];
             $priceRange = $variants->isNotEmpty() && $variants->pluck('price')->unique()->count() > 1;
             $lowStock = config('shop.low_stock_threshold');
-            $imageCount = $product->images->count();
+            $imageCount = count($gallery);
         @endphp
         <div class="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-14" x-data="productPage(@js($pageConfig))">
             {{-- Galeri: desktop = thumbnail vertikal di kiri + zoom saat kursor diarahkan;
@@ -71,29 +72,54 @@
             <div class="-mx-4 min-w-0 sm:mx-0 lg:col-span-7">
                 <div @class(['flex flex-col', 'lg:grid lg:grid-cols-[72px_minmax(0,1fr)] lg:gap-4 xl:grid-cols-[84px_minmax(0,1fr)]' => $imageCount > 1])>
                     <div class="relative lg:order-2">
-                        @if ($product->images->isEmpty())
-                            <x-product-image :product="$product" :eager="true" class="aspect-square sm:aspect-[4/5]" />
+                        @if ($imageCount === 0)
+                            <x-product-image :product="$product" :eager="true" class="aspect-square" />
                         @else
                             <div x-ref="track" @scroll.debounce.80ms="syncFromScroll()"
-                                 class="no-scrollbar flex aspect-square snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-sand-100 sm:aspect-[4/5]"
+                                 class="no-scrollbar flex aspect-square snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-white"
                                  aria-roledescription="carousel" aria-label="Foto {{ $product->name }}">
-                                @foreach ($product->images as $index => $image)
-                                    <a href="{{ $image->url() }}" @click.prevent="openLightbox({{ $index }})"
-                                       @mouseenter="zoomStart($event)" @mousemove="zoomMove($event)" @mouseleave="zoomEnd($event)"
-                                       class="gallery-slide relative block size-full shrink-0 snap-center snap-always overflow-hidden"
-                                       aria-label="Perbesar foto {{ $index + 1 }} dari {{ $imageCount }}">
-                                        <img src="{{ $image->url() }}" alt="{{ $product->name }} — foto {{ $index + 1 }}"
-                                             @if ($index > 0) loading="lazy" @else fetchpriority="high" @endif decoding="async"
-                                             class="gallery-zoom size-full object-cover" draggable="false">
-                                    </a>
+                                @foreach ($gallery as $index => $item)
+                                    @if ($item['type'] === 'image')
+                                        <a href="{{ $item['url'] }}" @click.prevent="openLightbox({{ $index }})"
+                                           @mouseenter="zoomStart($event)" @mousemove="zoomMove($event)" @mouseleave="zoomEnd($event)"
+                                           class="gallery-slide relative block size-full shrink-0 snap-center snap-always overflow-hidden"
+                                           aria-label="Perbesar foto {{ $index + 1 }} dari {{ $imageCount }}">
+                                            <img src="{{ $item['url'] }}" alt="{{ $product->name }} — foto {{ $index + 1 }}"
+                                                 @if ($index > 0) loading="lazy" @else fetchpriority="high" @endif decoding="async"
+                                                 class="gallery-zoom size-full object-contain" draggable="false">
+                                        </a>
+                                    @elseif ($item['type'] === 'video')
+                                        {{-- Video unggahan: diputar langsung; #t=0.1 = frame pertama tampil di iPhone. --}}
+                                        <div class="gallery-slide relative size-full shrink-0 snap-center snap-always bg-black" data-video-slide>
+                                            <video src="{{ $item['url'] }}#t=0.1" controls playsinline preload="metadata"
+                                                   class="size-full object-contain" aria-label="Video {{ $product->name }}"></video>
+                                        </div>
+                                    @else
+                                        {{-- YouTube: iframe baru dimuat saat tombol putar ditekan (halaman tetap ringan). --}}
+                                        <div class="gallery-slide relative size-full shrink-0 snap-center snap-always bg-black" data-video-slide
+                                             x-data="{ playing: false }" x-effect="if (active !== {{ $index }}) playing = false">
+                                            <template x-if="!playing">
+                                                <button type="button" @click="playing = true" class="group/play absolute inset-0 grid place-items-center" aria-label="Putar video {{ $product->name }}">
+                                                    <img src="{{ $item['thumb'] }}" alt="" loading="lazy" class="absolute inset-0 size-full object-contain">
+                                                    <span class="relative grid size-16 place-items-center rounded-full bg-black/70 text-white shadow-lg transition group-hover/play:scale-105 group-hover/play:bg-black/80">
+                                                        <x-icon name="play" class="size-7 translate-x-0.5" />
+                                                    </span>
+                                                </button>
+                                            </template>
+                                            <template x-if="playing">
+                                                <iframe src="{{ $item['embed'] }}" title="Video {{ $product->name }}" class="absolute inset-0 size-full"
+                                                        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                                            </template>
+                                        </div>
+                                    @endif
                                 @endforeach
                             </div>
                             @if ($imageCount > 1)
-                                <button type="button" @click="next(-1)" class="absolute left-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow transition hover:bg-white sm:grid" aria-label="Foto sebelumnya"><x-icon name="chevron-left" class="size-5" /></button>
-                                <button type="button" @click="next(1)" class="absolute right-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow transition hover:bg-white sm:grid" aria-label="Foto berikutnya"><x-icon name="chevron-right" class="size-5" /></button>
-                                <span class="pointer-events-none absolute bottom-4 right-4 rounded-full bg-ink/70 px-2.5 py-1 text-xs font-semibold text-white" x-text="`${active + 1} / ${images.length}`">1 / {{ $imageCount }}</span>
+                                <button type="button" @click="next(-1)" class="absolute left-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow transition hover:bg-white sm:grid" aria-label="Sebelumnya"><x-icon name="chevron-left" class="size-5" /></button>
+                                <button type="button" @click="next(1)" class="absolute right-3 top-1/2 hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-ink shadow transition hover:bg-white sm:grid" aria-label="Berikutnya"><x-icon name="chevron-right" class="size-5" /></button>
+                                <span x-show="isPhoto(active)" class="pointer-events-none absolute bottom-4 right-4 rounded-full bg-ink/70 px-2.5 py-1 text-xs font-semibold text-white" x-text="`${active + 1} / ${images.length}`">1 / {{ $imageCount }}</span>
                             @endif
-                            <button type="button" @click="openLightbox(active)"
+                            <button type="button" @click="openLightbox(active)" x-show="isPhoto(active)"
                                     class="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-xs font-semibold text-ink shadow transition hover:bg-white"
                                     aria-label="Lihat foto layar penuh">
                                 <x-icon name="search" class="size-3.5" />
@@ -110,13 +136,24 @@
                         {{-- Thumbnail: baris di bawah (HP/tablet), kolom vertikal di kiri (desktop). --}}
                         <div class="relative mt-3 lg:order-1 lg:mt-0">
                             <div x-ref="thumbs" class="no-scrollbar flex gap-2 overflow-x-auto px-4 sm:px-0 lg:absolute lg:inset-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:overscroll-contain">
-                                @foreach ($product->images as $index => $image)
+                                @foreach ($gallery as $index => $item)
                                     <button type="button" @click="go({{ $index }})" @mouseenter="hoverThumb({{ $index }})"
-                                            class="aspect-square w-16 shrink-0 overflow-hidden border-2 bg-sand-100 transition sm:w-20 lg:aspect-[4/5] lg:w-full"
-                                            :class="active === {{ $index }} ? 'border-ink' : 'border-transparent opacity-60 hover:opacity-100'"
+                                            class="relative aspect-square w-16 shrink-0 overflow-hidden border-2 bg-white transition sm:w-20 lg:w-full"
+                                            :class="active === {{ $index }} ? 'border-ink' : 'border-stone-200/70 opacity-70 hover:opacity-100'"
                                             :aria-current="active === {{ $index }}"
-                                            aria-label="Lihat foto {{ $index + 1 }}">
-                                        <img src="{{ $image->url() }}" alt="" loading="lazy" decoding="async" class="size-full object-cover">
+                                            aria-label="{{ $item['type'] === 'image' ? 'Lihat foto' : 'Lihat video' }} {{ $index + 1 }}">
+                                        @if ($item['type'] === 'image')
+                                            <img src="{{ $item['url'] }}" alt="" loading="lazy" decoding="async" class="size-full object-contain">
+                                        @else
+                                            @if ($item['thumb'])
+                                                <img src="{{ $item['thumb'] }}" alt="" loading="lazy" decoding="async" class="size-full object-cover">
+                                            @else
+                                                <video src="{{ $item['url'] }}#t=0.5" preload="metadata" muted playsinline tabindex="-1" class="pointer-events-none size-full bg-black object-cover"></video>
+                                            @endif
+                                            <span class="absolute inset-0 grid place-items-center bg-black/20">
+                                                <span class="grid size-7 place-items-center rounded-full bg-black/70 text-white"><x-icon name="play" class="size-3.5 translate-x-px" /></span>
+                                            </span>
+                                        @endif
                                     </button>
                                 @endforeach
                             </div>

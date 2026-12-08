@@ -3,9 +3,13 @@
 @php($available = $product->is_active)
 <article {{ $attributes->merge(['class' => 'group relative flex flex-col']) }}>
     <div class="relative">
-        <x-product-image :product="$product" class="aspect-[4/5]" />
+        <x-product-image :product="$product" class="aspect-square border border-stone-200/70" />
 
-        <div class="pointer-events-none absolute left-2.5 top-2.5 flex flex-col items-start gap-1.5 sm:left-3 sm:top-3">
+        {{-- Lencana di kiri bawah: bagian atas foto MGA berisi judul produk, jadi jangan ditutupi. --}}
+        <div class="pointer-events-none absolute bottom-2.5 left-2.5 flex max-w-[75%] flex-wrap items-end gap-1 sm:bottom-3 sm:left-3">
+            @if ($product->hasVideo())
+                <span class="inline-flex items-center gap-0.5 bg-black/70 py-1 pr-2 pl-1.5 text-[10px] font-bold tracking-wider text-white uppercase" title="Ada video produk"><x-icon name="play" class="size-3" /> Video</span>
+            @endif
             @if ($product->isOnSale())
                 <span class="bg-accent-500 px-2 py-1 text-[10px] font-bold tracking-wider text-white uppercase">-{{ $product->discountPercent() }}%</span>
             @endif
@@ -13,9 +17,9 @@
                 <span class="bg-ink px-2 py-1 text-[10px] font-bold tracking-wider text-white uppercase" title="Harga grosir mulai {{ $product->wholesale_min_qty }} pcs">Grosir</span>
             @endif
             @if (! $available)
-                <span class="bg-white px-2 py-1 text-[10px] font-bold tracking-wider text-ink uppercase">Tidak dijual lagi</span>
+                <span class="bg-white px-2 py-1 text-[10px] font-bold tracking-wider text-ink uppercase ring-1 ring-stone-200">Tidak dijual lagi</span>
             @elseif (! $product->inStock())
-                <span class="bg-white px-2 py-1 text-[10px] font-bold tracking-wider text-ink uppercase">Stok habis</span>
+                <span class="bg-white px-2 py-1 text-[10px] font-bold tracking-wider text-ink uppercase ring-1 ring-stone-200">Stok habis</span>
             @endif
         </div>
 

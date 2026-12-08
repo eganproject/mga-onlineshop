@@ -26,6 +26,13 @@ return [
     // Nilai identitas, kontak, pengiriman & pembayaran di file ini bisa ditimpa
     // dari Admin → Pengaturan Toko (disimpan di tabel `settings`).
 
+    // Video produk (Admin › Produk). Batas unggah per video dalam MB; batas sebenarnya
+    // juga dibatasi upload_max_filesize/post_max_size PHP & client_max_body_size Nginx.
+    'product_videos' => [
+        'max' => (int) env('PRODUCT_VIDEO_MAX', 3),
+        'max_mb' => (int) env('PRODUCT_VIDEO_MAX_MB', 50),
+    ],
+
     // Lama log aktivitas admin disimpan (hari) sebelum dibersihkan `model:prune`.
     'activity_log_days' => (int) env('ACTIVITY_LOG_DAYS', 365),
 

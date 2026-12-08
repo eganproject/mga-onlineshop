@@ -2,10 +2,11 @@
  * Halaman detail produk: galeri foto + pemilih varian. Memilih varian
  * mengganti harga, stok, dan foto (bila varian punya foto sendiri).
  *
- * Galeri = jalur geser (scroll-snap) yang disinkronkan dengan `active`:
+ * Galeri = jalur geser (scroll-snap) berisi foto & video, disinkronkan dengan `active`:
  * - desktop (kursor): arahkan kursor = zoom 1,75x mengikuti posisi kursor;
  * - klik/ketuk = lightbox layar penuh PhotoSwipe (cubit/zoom, geser, Esc),
- *   library-nya dimuat dinamis hanya saat pertama dibuka.
+ *   library-nya dimuat dinamis hanya saat pertama dibuka. Lightbox hanya berisi foto;
+ *   video diputar di slidenya sendiri dan otomatis berhenti saat digeser.
  */
 const ZOOM = 1.75;
 const canHoverZoom = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -27,7 +28,7 @@ function imageSize(url) {
 }
 
 export default (config) => ({
-    images: config.images, // [{ id, url }]
+    images: config.images, // [{ type: image|video|youtube, id, url }]
     active: 0,
     variants: config.variants, // [{ id, name, price, compare_at_price, stock, image_id }]
     selectedId: config.selectedId ?? null,
@@ -120,6 +121,18 @@ export default (config) => ({
         this.$watch('active', (index) => {
             this.scrollTrackTo(index);
             this.scrollThumbTo(index);
+            this.pauseVideos();
+        });
+    },
+
+    isPhoto(index) {
+        return (this.images[index]?.type ?? 'image') === 'image';
+    },
+
+    /** Hentikan video unggahan yang sedang diputar saat pindah slide. */
+    pauseVideos() {
+        this.$refs.track?.querySelectorAll('video').forEach((video) => {
+            if (!video.paused) video.pause();
         });
     },
 
@@ -186,17 +199,20 @@ export default (config) => ({
     },
 
     async openLightbox(index = this.active) {
-        if (!this.images.length || this.lightboxOpening) return;
+        if (!this.isPhoto(index) || this.lightboxOpening) return;
+        // Posisi foto di galeri (video dilewati).
+        const photoIndexes = this.images.map((item, i) => (this.isPhoto(i) ? i : -1)).filter((i) => i >= 0);
+        if (!photoIndexes.length) return;
         this.lightboxOpening = true;
         try {
             const [{ default: PhotoSwipe }, sizes] = await Promise.all([
                 import('photoswipe'),
-                Promise.all(this.images.map((image) => imageSize(image.url))),
+                Promise.all(photoIndexes.map((i) => imageSize(this.images[i].url))),
                 import('photoswipe/style.css'),
             ]);
             const pswp = new PhotoSwipe({
-                dataSource: this.images.map((image, i) => ({ src: image.url, ...sizes[i], alt: `Foto ${i + 1}` })),
-                index,
+                dataSource: photoIndexes.map((i, n) => ({ src: this.images[i].url, ...sizes[n], alt: `Foto ${n + 1}` })),
+                index: Math.max(0, photoIndexes.indexOf(index)),
                 bgOpacity: 0.94,
                 showHideAnimationType: 'fade',
                 wheelToZoom: true,
@@ -214,7 +230,7 @@ export default (config) => ({
                 returnFocus: false,
             });
             pswp.on('change', () => {
-                this.active = pswp.currIndex;
+                this.active = photoIndexes[pswp.currIndex] ?? this.active;
             });
             pswp.on('destroy', () => {
                 this.$refs.track?.children[this.active]?.focus({ preventScroll: true });

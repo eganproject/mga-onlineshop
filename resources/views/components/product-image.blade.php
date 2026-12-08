@@ -1,8 +1,9 @@
-@props(['product', 'class' => 'aspect-square', 'eager' => false, 'bg' => 'bg-sand-100'])
+@props(['product', 'class' => 'aspect-square', 'eager' => false, 'bg' => 'bg-white'])
+{{-- Foto produk MGA persegi dengan teks sampai ke tepi, jadi selalu object-contain (tampil utuh, tidak dipotong). --}}
 <div {{ $attributes->merge(['class' => 'relative overflow-hidden '.$bg.' '.$class]) }}>
     @if ($url = $product->imageUrl())
         <img src="{{ $url }}" alt="{{ $product->name }}" @unless ($eager) loading="lazy" @endunless decoding="async"
-             class="size-full object-cover transition duration-700 ease-out group-hover:scale-[1.04]">
+             class="size-full object-contain transition duration-700 ease-out group-hover:scale-[1.04]">
     @else
         {{-- Placeholder bila produk belum punya foto --}}
         <div class="grid size-full place-items-center p-4">

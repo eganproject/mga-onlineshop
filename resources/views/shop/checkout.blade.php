@@ -188,7 +188,7 @@
                         @foreach ($lines as $line)
                             <li class="flex gap-3">
                                 @if ($line->variant?->image)
-                                    <img src="{{ $line->imageUrl() }}" alt="" class="size-12 shrink-0 rounded-lg object-cover">
+                                    <img src="{{ $line->imageUrl() }}" alt="" class="size-12 shrink-0 rounded-lg bg-white object-contain">
                                 @else
                                     <x-product-image :product="$line->product" class="size-12 shrink-0 rounded-lg" />
                                 @endif

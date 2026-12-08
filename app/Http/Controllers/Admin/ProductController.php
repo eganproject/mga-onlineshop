@@ -72,14 +72,14 @@ class ProductController extends Controller
     public function create(): View
     {
         return view('admin.products.form', [
-            'product' => new Product(['is_active' => true, 'weight' => 100]),
+            'product' => (new Product(['is_active' => true, 'weight' => 100]))->setRelation('videos', collect()),
             'categories' => $this->categoryOptions(),
         ]);
     }
 
     public function store(ProductRequest $request): RedirectResponse
     {
-        $product = $this->products->save(new Product, $request->validated(), $request->file('images', []));
+        $product = $this->products->save(new Product, $request->validated(), $request->file('images', []), $request->file('videos', []));
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil ditambahkan.');
     }
@@ -87,14 +87,14 @@ class ProductController extends Controller
     public function edit(Product $product): View
     {
         return view('admin.products.form', [
-            'product' => $product->load('images', 'variants'),
+            'product' => $product->load('images', 'variants', 'videos'),
             'categories' => $this->categoryOptions(),
         ]);
     }
 
     public function update(ProductRequest $request, Product $product): RedirectResponse
     {
-        $product = $this->products->save($product, $request->validated(), $request->file('images', []));
+        $product = $this->products->save($product, $request->validated(), $request->file('images', []), $request->file('videos', []));
 
         return redirect()->route('admin.products.edit', $product)->with('success', 'Produk berhasil diperbarui.');
     }
