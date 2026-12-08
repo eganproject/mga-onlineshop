@@ -221,6 +221,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Video Produk
+    |--------------------------------------------------------------------------
+    |
+    | Video tampil di galeri halaman produk (setelah foto sampul). Ukuran file
+    | unggahan juga dibatasi upload_max_filesize & post_max_size di php.ini
+    | serta client_max_body_size Nginx (lihat docs/DEPLOY.md).
+    */
+
+    'product_videos' => [
+        'max' => (int) env('PRODUCT_VIDEO_MAX', 5),
+        'max_upload_mb' => (int) env('PRODUCT_VIDEO_MAX_MB', 50),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Ulasan Produk
     |--------------------------------------------------------------------------
     |

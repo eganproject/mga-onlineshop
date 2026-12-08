@@ -38,7 +38,7 @@
                             <div class="skeleton-item py-6"><div class="skeleton h-3 w-24"></div><div class="skeleton mt-3 h-4 w-2/3"></div><div class="skeleton mt-2 h-4 w-full"></div><div class="skeleton mt-2 h-4 w-5/6"></div></div>
                             @break
                         @default
-                            <div class="skeleton-item"><div class="skeleton aspect-[4/5]"></div><div class="skeleton mt-3 h-4 w-5/6"></div><div class="skeleton mt-2 h-4 w-1/2"></div><div class="skeleton mt-3 h-4 w-1/3"></div></div>
+                            <div class="skeleton-item"><div class="skeleton aspect-square"></div><div class="skeleton mt-3 h-4 w-5/6"></div><div class="skeleton mt-2 h-4 w-1/2"></div><div class="skeleton mt-3 h-4 w-1/3"></div></div>
                     @endswitch
                 @endfor
             </div>

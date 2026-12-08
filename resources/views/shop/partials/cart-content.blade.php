@@ -29,9 +29,9 @@
                     <li class="flex gap-4 py-6 sm:gap-6" data-cart-line="{{ $line->key() }}">
                         <a href="{{ route('products.show', $line->product) }}" class="group w-24 shrink-0 sm:w-32">
                             @if ($line->variant?->image)
-                                <img src="{{ $line->imageUrl() }}" alt="{{ $line->product->name }}" class="aspect-[4/5] w-full object-cover">
+                                <img src="{{ $line->imageUrl() }}" alt="{{ $line->product->name }}" class="aspect-square w-full bg-sand-100 object-contain">
                             @else
-                                <x-product-image :product="$line->product" class="aspect-[4/5]" />
+                                <x-product-image :product="$line->product" class="aspect-square" />
                             @endif
                         </a>
                         <div class="flex min-w-0 flex-1 flex-col">

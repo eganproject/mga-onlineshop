@@ -6,6 +6,7 @@ use App\Enums\StockMovementType;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
+use App\Models\ProductVideo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -20,11 +21,12 @@ class ProductService
 
     /**
      * @param  array<string, mixed>  $data  Data tervalidasi dari ProductRequest.
-     * @param  list<UploadedFile>  $uploads
+     * @param  list<UploadedFile>  $uploads  Foto baru.
+     * @param  list<UploadedFile>  $videoUploads  File video baru.
      */
-    public function save(Product $product, array $data, array $uploads = []): Product
+    public function save(Product $product, array $data, array $uploads = [], array $videoUploads = []): Product
     {
-        return DB::transaction(function () use ($product, $data, $uploads) {
+        return DB::transaction(function () use ($product, $data, $uploads, $videoUploads) {
             $isNew = ! $product->exists;
             $hasVariants = (bool) ($data['has_variants'] ?? false);
 
@@ -47,6 +49,7 @@ class ProductService
             $product->save();
 
             $this->syncImages($product, $data['image_order'] ?? [], $data['remove_images'] ?? [], $uploads);
+            $this->syncVideos($product, $data['video_order'] ?? [], $data['remove_videos'] ?? [], $data['video_links'] ?? [], $videoUploads);
 
             if ($hasVariants) {
                 $this->syncVariants($product, $data['variants']);
@@ -59,11 +62,12 @@ class ProductService
         });
     }
 
-    /** Hapus produk beserta file fotonya. */
+    /** Hapus produk beserta file foto & videonya. */
     public function delete(Product $product): void
     {
         DB::transaction(function () use ($product) {
             $product->images()->get()->each->delete();
+            $product->videos()->get()->each->delete();
             $product->delete();
         });
     }
@@ -89,6 +93,53 @@ class ProductService
         }
 
         $product->unsetRelation('coverImage')->unsetRelation('images');
+    }
+
+    /**
+     * Video: hapus yang ditandai, simpan urutan, lalu tambah link YouTube & file baru
+     * di belakang. Link YouTube yang sama tidak disimpan dua kali.
+     *
+     * @param  list<string>  $links
+     * @param  list<UploadedFile>  $uploads
+     */
+    private function syncVideos(Product $product, array $order, array $remove, array $links, array $uploads): void
+    {
+        $product->videos()->whereKey($remove)->get()->each->delete();
+
+        $ids = $product->videos()->pluck('id');
+        $ordered = collect($order)->map(fn ($id) => (int) $id)->intersect($ids)->unique()->merge($ids)->unique()->values();
+
+        foreach ($ordered as $position => $id) {
+            ProductVideo::whereKey($id)->update(['sort_order' => $position]);
+        }
+
+        $position = $ordered->count();
+        $known = $product->videos()->whereNotNull('youtube_id')->pluck('youtube_id')->all();
+
+        foreach ($links as $link) {
+            $youtubeId = ProductVideo::youtubeId($link);
+            if (! $youtubeId || in_array($youtubeId, $known, true)) {
+                continue;
+            }
+            $known[] = $youtubeId;
+            $product->videos()->create(['source' => ProductVideo::YOUTUBE, 'youtube_id' => $youtubeId, 'sort_order' => $position++]);
+        }
+
+        foreach ($uploads as $file) {
+            $product->videos()->create([
+                'source' => ProductVideo::UPLOAD,
+                'path' => $file->store('products/videos', 'public'),
+                'sort_order' => $position++,
+            ]);
+        }
+
+        // Ringkasan untuk penanda "Video" di kartu produk (tidak mass-assignable).
+        $count = $product->videos()->count();
+        if ($product->video_count !== $count) {
+            $product->forceFill(['video_count' => $count])->saveQuietly();
+        }
+
+        $product->unsetRelation('videos');
     }
 
     private function syncVariants(Product $product, array $rows): void

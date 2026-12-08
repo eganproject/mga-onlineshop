@@ -24,7 +24,7 @@ class Product extends Model
     use HasFactory;
 
     // `wholesale_min_qty` adalah ringkasan (syncWholesaleSummary), tidak mass-assignable.
-    // `stock`, `has_variants`, `rating_avg`, `review_count`, `sold_count` sengaja tidak mass-assignable. Stok diubah lewat
+    // `stock`, `has_variants`, `video_count`, `rating_avg`, `review_count`, `sold_count` sengaja tidak mass-assignable. Stok diubah lewat
     // StockService (tercatat di riwayat), ringkasan varian lewat syncVariantSummary(),
     // ringkasan rating lewat ReviewService::syncSummary(), jumlah terjual lewat SoldCountService.
 
@@ -47,6 +47,7 @@ class Product extends Model
             'rating_avg' => 'float',
             'review_count' => 'integer',
             'sold_count' => 'integer',
+            'video_count' => 'integer',
         ];
     }
 
@@ -94,6 +95,30 @@ class Product extends Model
     public function coverImage(): HasOne
     {
         return $this->hasOne(ProductImage::class)->ofMany(['sort_order' => 'min', 'id' => 'min']);
+    }
+
+    public function videos(): HasMany
+    {
+        return $this->hasMany(ProductVideo::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function hasVideo(): bool
+    {
+        return $this->video_count > 0;
+    }
+
+    /**
+     * Isi galeri halaman produk: foto sampul, lalu video, lalu foto lainnya
+     * (video langsung terlihat tanpa menggeser semua foto, sampul tetap foto).
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function galleryMedia(): Collection
+    {
+        $photos = $this->images->map(fn (ProductImage $image) => ['type' => 'image', 'id' => $image->id, 'url' => $image->url()])->values();
+        $videos = $this->videos->map(fn (ProductVideo $video) => $video->toMedia())->values();
+
+        return $photos->take(1)->concat($videos)->concat($photos->slice(1))->values();
     }
 
     public function variants(): HasMany
