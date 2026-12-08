@@ -18,7 +18,7 @@
         <div class="flex flex-col gap-6 border-b border-stone-200 pb-6 lg:flex-row lg:items-end lg:justify-between">
             <div class="max-w-2xl">
                 <p class="eyebrow text-brand-600">{{ $filtered ? 'Artikel' : 'Jurnal '.config('shop.name') }}</p>
-                <h1 class="mt-2 text-4xl leading-none font-bold tracking-tight text-ink sm:text-5xl">{{ $heading }}</h1>
+                <h1 class="display mt-2 text-4xl leading-[0.92] break-words sm:text-6xl">{{ $heading }}</h1>
                 <p class="mt-3 text-stone-600">{{ $description }}</p>
             </div>
             <form action="{{ route('articles.index') }}" method="GET" role="search" class="w-full lg:w-72">

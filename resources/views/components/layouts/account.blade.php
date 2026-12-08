@@ -50,7 +50,10 @@
         @endif
         <section class="min-w-0">
             @if ($heading)
-                <h2 class="mb-6 font-display text-2xl font-extrabold tracking-tight uppercase">{{ $heading }}</h2>
+                <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="font-display text-2xl font-extrabold tracking-tight uppercase">{{ $heading }}</h2>
+                    @isset($actions){{ $actions }}@endisset
+                </div>
             @endif
             {{ $slot }}
         </section>

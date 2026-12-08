@@ -102,7 +102,7 @@
                             </button>
                         @endif
                         <template x-if="discount">
-                            <span class="pointer-events-none absolute left-4 top-4 bg-brand-600 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white uppercase" x-text="`Hemat ${discount}%`"></span>
+                            <span class="pointer-events-none absolute left-4 top-4 bg-accent-500 px-2.5 py-1 text-[11px] font-bold tracking-wider text-white uppercase" x-text="`Hemat ${discount}%`"></span>
                         </template>
                     </div>
 
@@ -151,7 +151,7 @@
                     @endif
 
                     <div class="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <p class="text-2xl font-semibold" :class="compareAt && 'text-brand-700'">
+                        <p class="text-2xl font-semibold" :class="compareAt && 'text-accent-700'">
                             @if ($priceRange)<span x-show="!selected" class="text-base font-medium text-stone-500">Mulai</span>@endif
                             <span x-text="rupiah(price)">@rupiah($product->price)</span>
                         </p>

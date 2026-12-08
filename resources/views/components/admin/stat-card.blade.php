@@ -1,4 +1,4 @@
-@props(['label', 'value', 'icon', 'tone' => 'brand', 'hint' => null, 'change' => false, 'changeLabel' => 'vs periode sebelumnya'])
+@props(['label', 'value', 'icon', 'tone' => 'brand', 'hint' => null, 'change' => false, 'changeLabel' => 'vs periode sebelumnya', 'compact' => false])
 {{-- Netral: ikon abu-abu kecil, warna hanya untuk naik/turun. `tone` dibiarkan demi kompatibilitas. --}}
 <div {{ $attributes->class('card min-w-0 p-4') }}>
     <div class="flex items-center justify-between gap-3">
@@ -17,6 +17,7 @@
             @endif
         </div>
     @elseif ($hint)
-        <div class="mt-1 text-xs text-stone-500">{{ $hint }}</div>
+        {{-- `compact`: petunjuk disembunyikan di HP supaya kartu muat 3 sejajar. --}}
+        <div @class(['mt-1 text-xs text-stone-500', 'max-sm:hidden' => $compact])>{{ $hint }}</div>
     @endif
 </div>

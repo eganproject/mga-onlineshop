@@ -35,33 +35,35 @@
                     <a href="{{ route('admin.orders.index', array_filter(['status' => $status?->value])) }}" class="btn btn-ghost shrink-0" title="Hapus filter"><x-icon name="x" class="size-4" /><span class="sr-only">Hapus filter</span></a>
                 @endif
             </div>
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-                <x-form.date-range from="from" to="to" :from-value="request('from')" :to-value="request('to')" :max="today()"
-                                   placeholder="Semua tanggal" aria-label="Rentang tanggal" />
-                <select name="source" class="input" aria-label="Sumber pesanan">
-                    <option value="">Semua sumber</option>
-                    <option value="website" @selected(request('source') === 'website')>Website</option>
-                    <option value="manual" @selected(request('source') === 'manual')>Manual</option>
-                </select>
-                <select name="courier" class="input" x-data x-searchable aria-label="Kurir">
-                    <option value="">Semua kurir</option>
-                    @foreach ($couriers as $courier)
-                        <option value="{{ $courier }}" @selected(request('courier') === $courier)>{{ strtoupper($courier) }}</option>
-                    @endforeach
-                </select>
-                <select name="bayar" class="input" x-data x-searchable aria-label="Cara bayar">
-                    <option value="">Semua cara bayar</option>
-                    @foreach ($paymentOptions as $value => $label)
-                        <option value="{{ $value }}" @selected(request('bayar') === $value)>{{ $label }}</option>
-                    @endforeach
-                </select>
-                <select name="gudang" class="input" aria-label="Status kirim ke gudang">
-                    <option value="">Semua status gudang</option>
-                    @foreach ($warehouseOptions as $value => $label)
-                        <option value="{{ $value }}" @selected(request('gudang') === $value)>Gudang: {{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
+            <x-admin.more-filters :count="collect(request()->only(['from', 'source', 'courier', 'bayar', 'gudang']))->filter()->count()">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+                    <x-form.date-range from="from" to="to" :from-value="request('from')" :to-value="request('to')" :max="today()"
+                                       placeholder="Semua tanggal" aria-label="Rentang tanggal" />
+                    <select name="source" class="input" aria-label="Sumber pesanan">
+                        <option value="">Semua sumber</option>
+                        <option value="website" @selected(request('source') === 'website')>Website</option>
+                        <option value="manual" @selected(request('source') === 'manual')>Manual</option>
+                    </select>
+                    <select name="courier" class="input" x-data x-searchable aria-label="Kurir">
+                        <option value="">Semua kurir</option>
+                        @foreach ($couriers as $courier)
+                            <option value="{{ $courier }}" @selected(request('courier') === $courier)>{{ strtoupper($courier) }}</option>
+                        @endforeach
+                    </select>
+                    <select name="bayar" class="input" x-data x-searchable aria-label="Cara bayar">
+                        <option value="">Semua cara bayar</option>
+                        @foreach ($paymentOptions as $value => $label)
+                            <option value="{{ $value }}" @selected(request('bayar') === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <select name="gudang" class="input" aria-label="Status kirim ke gudang">
+                        <option value="">Semua status gudang</option>
+                        @foreach ($warehouseOptions as $value => $label)
+                            <option value="{{ $value }}" @selected(request('gudang') === $value)>Gudang: {{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </x-admin.more-filters>
         </form>
 
         @if ($orders->isEmpty())

@@ -117,6 +117,10 @@
     /* Ruang untuk panah dropdown bawaan supaya teks pilihan tidak menabraknya. */
     select.input {
         @apply pr-9;
+        /* Panah sama dengan dropdown Tom Select (x-searchable), jadi filter berdampingan terlihat seragam. */
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23a8a29e'%3E%3Cpath fill-rule='evenodd' d='M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z' clip-rule='evenodd'/%3E%3C/svg%3E");
+        background-position: right 0.75rem center;
+        background-size: 1rem 1rem;
     }
     .input {
         @apply block w-full rounded-xl border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 shadow-xs placeholder:text-stone-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15;

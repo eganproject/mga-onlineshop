@@ -12,6 +12,7 @@
         @endif
     </div>
     @if ($slot->isNotEmpty())
-        <div class="flex flex-wrap items-center gap-2">{{ $slot }}</div>
+        {{-- Di HP tombol mengisi baris dengan lebar rata, jadi tidak ada tombol yang menggantung sendirian di kiri. --}}
+        <div class="flex flex-wrap items-center gap-2 max-sm:[&>.btn]:grow max-sm:[&>form]:grow max-sm:[&>form>.btn]:w-full">{{ $slot }}</div>
     @endif
 </div>

@@ -54,7 +54,7 @@
                 </nav>
                 <div class="mt-4 flex flex-wrap items-end justify-between gap-3">
                     <h1 class="display text-4xl leading-[0.92] break-words sm:text-6xl">{{ $heading }}</h1>
-                    <p class="text-sm text-stone-500">{{ $products->total() }} produk</p>
+                    <p class="text-sm text-stone-500 lg:hidden">{{ number_format($products->total(), 0, ',', '.') }} produk</p>
                 </div>
                 @if ($activeCategory?->description && ! request('q'))
                     <p class="mt-4 max-w-3xl text-sm leading-relaxed whitespace-pre-line text-stone-600 sm:text-[15px]">{{ $activeCategory->description }}</p>

@@ -5,13 +5,13 @@
         <a href="{{ route('admin.products.transfer') }}#stok" class="btn btn-secondary"><x-icon name="download" class="size-4 rotate-180" /> Update via file</a>
     </x-admin.page-header>
 
-    <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <x-admin.stat-card label="Total unit di gudang" :value="number_format($summary['units'], 0, ',', '.')" icon="archive" />
+    <div class="mb-6 grid grid-cols-3 gap-2 sm:gap-4">
+        <x-admin.stat-card class="h-full" label="Total unit di gudang" :value="number_format($summary['units'], 0, ',', '.')" icon="archive" />
         <a href="{{ route('admin.stock.index', ['status' => 'menipis']) }}" class="block rounded-3xl transition hover:-translate-y-0.5">
-            <x-admin.stat-card label="Produk stok menipis" :value="$summary['low']" icon="warning" tone="violet" :hint="'Produk/varian aktif dengan stok ≤ '.$threshold.' unit'" />
+            <x-admin.stat-card class="h-full" compact label="Produk stok menipis" :value="$summary['low']" icon="warning" tone="violet" :hint="'Produk/varian aktif dengan stok ≤ '.$threshold.' unit'" />
         </a>
         <a href="{{ route('admin.stock.index', ['status' => 'habis']) }}" class="block rounded-3xl transition hover:-translate-y-0.5">
-            <x-admin.stat-card label="Produk stok habis" :value="$summary['out']" icon="x-circle" tone="sky" hint="Ada produk/varian aktif yang stoknya 0" />
+            <x-admin.stat-card class="h-full" compact label="Produk stok habis" :value="$summary['out']" icon="x-circle" tone="sky" hint="Ada produk/varian aktif yang stoknya 0" />
         </a>
     </div>
 
@@ -24,20 +24,23 @@
                 <x-icon name="search" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-400" />
                 <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari nama atau SKU..." class="input pl-10">
             </div>
-            <select name="status" class="input sm:w-48" x-searchable aria-label="Filter stok">
-                <option value="">Semua stok</option>
-                <option value="menipis" @selected(request('status') === 'menipis')>Menipis (≤ {{ $threshold }})</option>
-                <option value="habis" @selected(request('status') === 'habis')>Habis</option>
-                <option value="nonaktif" @selected(request('status') === 'nonaktif')>Produk nonaktif</option>
-            </select>
-            <x-form.category-select name="kategori" :categories="$categories" :selected="request('kategori')" placeholder="Semua kategori"
-                                    wrapper-class="sm:w-56" aria-label="Filter kategori" />
-            <select name="gudang" class="input sm:w-52" aria-label="Filter hubungan SKU gudang">
-                <option value="">Semua (gudang)</option>
-                <option value="terhubung" @selected(request('gudang') === 'terhubung')>Terhubung ke gudang</option>
-                <option value="belum" @selected(request('gudang') === 'belum')>Belum terhubung gudang</option>
-            </select>
-            @if (request()->hasAny(['q', 'status', 'kategori', 'gudang']))
+            <x-admin.more-filters :count="collect(request()->only(['status', 'kategori', 'gudang']))->filter()->count()">
+                <select name="status" class="input sm:w-48" x-searchable aria-label="Filter stok">
+                    <option value="">Semua stok</option>
+                    <option value="menipis" @selected(request('status') === 'menipis')>Menipis (≤ {{ $threshold }})</option>
+                    <option value="habis" @selected(request('status') === 'habis')>Habis</option>
+                    <option value="nonaktif" @selected(request('status') === 'nonaktif')>Produk nonaktif</option>
+                </select>
+                <x-form.category-select name="kategori" :categories="$categories" :selected="request('kategori')" placeholder="Semua kategori"
+                                        wrapper-class="sm:w-56" aria-label="Filter kategori" />
+                <select name="gudang" class="input sm:w-52" aria-label="Filter hubungan SKU gudang">
+                    <option value="">Semua (gudang)</option>
+                    <option value="terhubung" @selected(request('gudang') === 'terhubung')>Terhubung ke gudang</option>
+                    <option value="belum" @selected(request('gudang') === 'belum')>Belum terhubung gudang</option>
+                </select>
+            
+            </x-admin.more-filters>
+@if (request()->hasAny(['q', 'status', 'kategori', 'gudang']))
                 <a href="{{ route('admin.stock.index') }}" class="btn btn-ghost shrink-0" title="Hapus filter"><x-icon name="x" class="size-4" /> <span class="sm:sr-only">Hapus filter</span></a>
             @endif
         </form>
