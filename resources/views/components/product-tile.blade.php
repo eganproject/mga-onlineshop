@@ -7,12 +7,18 @@
     <div class="relative">
         <x-product-image :product="$product" :eager="$eager" bg="bg-stone-200/70" class="aspect-square rounded-lg" />
 
-        <div class="pointer-events-none absolute left-2.5 top-2.5 flex flex-col items-start gap-1.5 sm:left-3 sm:top-3">
+        {{-- Label di kiri bawah: foto produk MGA memuat judul di bagian atas, jadi jangan ditutup. --}}
+        <div class="pointer-events-none absolute bottom-2.5 left-2.5 flex flex-col items-start gap-1.5 sm:bottom-3 sm:left-3">
             @if ($product->isOnSale())
                 <span class="rounded bg-accent-500 px-2 py-1 text-[10px] font-bold tracking-wider text-white uppercase">-{{ $product->discountPercent() }}%</span>
             @endif
             @if ($product->hasWholesale() && $product->inStock())
                 <span class="rounded bg-ink px-2 py-1 text-[10px] font-bold tracking-wider text-white uppercase" title="Harga grosir mulai {{ $product->wholesale_min_qty }} pcs">Grosir</span>
+            @endif
+            @if ($product->hasVideo())
+                <span class="inline-flex items-center gap-1 rounded bg-black/70 px-2 py-1 text-[10px] font-bold tracking-wider text-white uppercase" title="Ada video produk">
+                    <x-icon name="play" class="size-3 fill-current" /> Video
+                </span>
             @endif
             @unless ($product->inStock())
                 <span class="rounded bg-white px-2 py-1 text-[10px] font-bold tracking-wider text-ink uppercase">Stok habis</span>

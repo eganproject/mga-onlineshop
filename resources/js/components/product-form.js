@@ -1,10 +1,30 @@
 /**
  * Form produk di admin: galeri foto (urutkan, hapus, unggah baru) dan
- * editor varian (tambah/hapus baris, isi massal harga & stok).
+ * editor varian (tambah/hapus baris, isi massal harga & stok), dan video
+ * produk (link YouTube + unggah file, dengan cek ukuran sebelum dikirim).
  */
 const uid = () => crypto.randomUUID?.() ?? String(Math.random());
 const digits = (value) => parseInt(String(value ?? '').replace(/\D/g, ''), 10) || 0;
 const rupiah = (value) => 'Rp' + Number(value).toLocaleString('id-ID');
+const mb = (bytes) => (bytes / 1024 / 1024).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+
+/** ID video dari link YouTube (watch?v=, youtu.be, shorts, embed, live). Dicek ulang di server. */
+export function youtubeId(url) {
+    const value = String(url ?? '').trim();
+    const match = value.match(/^(?:https?:\/\/)?(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com)(\/\S*)?$/i);
+    if (!match) return null;
+    let parsed;
+    try {
+        parsed = new URL(value.includes('://') ? value : `https://${value}`);
+    } catch {
+        return null;
+    }
+    let id = '';
+    if (parsed.hostname.toLowerCase().endsWith('youtu.be')) id = parsed.pathname.split('/')[1] ?? '';
+    else id = parsed.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/?#]+)/)?.[1] ?? parsed.searchParams.get('v') ?? '';
+    return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+}
+
 const withUid = (tiers) => (tiers ?? []).map((tier) => ({ uid: uid(), min_qty: tier.min_qty ?? '', price: tier.price ?? '' }));
 
 export default (config) => ({
@@ -24,6 +44,17 @@ export default (config) => ({
     bulkPrice: '',
     bulkStock: '',
     maxImages: config.maxImages,
+
+    // Video: tersimpan [{ id, source, url, thumb, removed }], link baru [{ uid, url, id }], file baru [{ name, size, url }].
+    videos: config.videos ?? [],
+    videoLinks: (config.videoLinks ?? []).map((url) => ({ uid: uid(), url, id: youtubeId(url) })),
+    videoUploads: [],
+    linkInput: '',
+    linkError: '',
+    maxVideos: config.maxVideos ?? 5,
+    maxVideoBytes: config.maxVideoBytes ?? 0,
+    maxPostBytes: config.maxPostBytes ?? 0,
+    uploadBytes: 0, // total ukuran foto baru
 
     get activeImages() {
         return this.images.filter((image) => !image.removed);
@@ -55,10 +86,93 @@ export default (config) => ({
 
     previewUploads(event) {
         this.uploads.forEach((upload) => URL.revokeObjectURL(upload.url));
-        this.uploads = Array.from(event.target.files).map((file) => ({
+        const files = Array.from(event.target.files);
+        this.uploadBytes = files.reduce((sum, file) => sum + file.size, 0);
+        this.uploads = files.map((file) => ({
             url: URL.createObjectURL(file),
             name: file.name,
         }));
+    },
+
+    /* ---- Video ---- */
+
+    get activeVideos() {
+        return this.videos.filter((video) => !video.removed);
+    },
+
+    get remainingVideoSlots() {
+        return this.maxVideos - this.activeVideos.length - this.videoLinks.length - this.videoUploads.length;
+    },
+
+    moveVideo(index, step) {
+        const target = index + step;
+        if (target < 0 || target >= this.videos.length) return;
+        [this.videos[index], this.videos[target]] = [this.videos[target], this.videos[index]];
+    },
+
+    addLink() {
+        const url = this.linkInput.trim();
+        this.linkError = '';
+        if (!url) return;
+        const id = youtubeId(url);
+        if (!id) {
+            this.linkError = 'Bukan link YouTube. Salin link dari tombol Bagikan di YouTube, mis. https://youtu.be/…';
+            return;
+        }
+        const exists = this.videos.some((video) => !video.removed && video.youtube_id === id) || this.videoLinks.some((link) => link.id === id);
+        if (exists) {
+            this.linkError = 'Video ini sudah ada di daftar.';
+            return;
+        }
+        if (this.remainingVideoSlots < 1) {
+            this.linkError = `Maksimal ${this.maxVideos} video per produk.`;
+            return;
+        }
+        this.videoLinks.push({ uid: uid(), url, id });
+        this.linkInput = '';
+    },
+
+    removeLink(index) {
+        this.videoLinks.splice(index, 1);
+    },
+
+    pickVideos(event) {
+        this.videoUploads.forEach((video) => URL.revokeObjectURL(video.url));
+        this.videoUploads = Array.from(event.target.files).map((file) => ({
+            name: file.name,
+            size: file.size,
+            url: URL.createObjectURL(file),
+            tooBig: this.maxVideoBytes > 0 && file.size > this.maxVideoBytes,
+        }));
+    },
+
+    clearVideoUploads() {
+        this.videoUploads.forEach((video) => URL.revokeObjectURL(video.url));
+        this.videoUploads = [];
+        if (this.$refs.videoInput) this.$refs.videoInput.value = '';
+    },
+
+    /** Pesan bila file video terlalu besar untuk server (form tidak dikirim, supaya isian tidak hilang). */
+    get videoProblem() {
+        const big = this.videoUploads.find((video) => video.tooBig);
+        if (big) return `${big.name} (${mb(big.size)} MB) melebihi batas ${mb(this.maxVideoBytes)} MB per video. Kompres dulu atau pakai link YouTube.`;
+        if (this.remainingVideoSlots < 0) return `Maksimal ${this.maxVideos} video per produk. Kurangi video yang dipilih.`;
+        const total = this.uploadBytes + this.videoUploads.reduce((sum, video) => sum + video.size, 0);
+        if (this.maxPostBytes > 0 && total > this.maxPostBytes * 0.95) {
+            return `Total file baru ${mb(total)} MB melebihi batas sekali simpan (${mb(this.maxPostBytes)} MB). Unggah video satu per satu.`;
+        }
+        return '';
+    },
+
+    formatMb(bytes) {
+        return `${mb(bytes)} MB`;
+    },
+
+    checkUploads(event) {
+        if (!this.videoProblem) return;
+        event.preventDefault();
+        window.toast?.(this.videoProblem, 'error');
+        this.$refs.videoSection?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     },
 
     clearUploads() {

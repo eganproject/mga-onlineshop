@@ -6,6 +6,8 @@
  * - desktop (kursor): arahkan kursor = zoom 1,75x mengikuti posisi kursor;
  * - klik/ketuk = lightbox layar penuh PhotoSwipe (cubit/zoom, geser, Esc),
  *   library-nya dimuat dinamis hanya saat pertama dibuka.
+ * Video (unggahan / YouTube) ikut di jalur geser & thumbnail, diputar di tempat
+ * (layar penuh lewat tombol pemutar). Lightbox hanya berisi foto; pindah slide = video dijeda.
  */
 const ZOOM = 1.75;
 const canHoverZoom = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -27,8 +29,9 @@ function imageSize(url) {
 }
 
 export default (config) => ({
-    images: config.images, // [{ id, url }]
+    images: config.images, // media galeri: [{ type: 'image', id, url }] / [{ type: 'video', source, url, embed, thumb }]
     active: 0,
+    playing: null, // indeks slide YouTube yang pemutarnya sedang dimuat
     variants: config.variants, // [{ id, name, price, compare_at_price, stock, image_id }]
     selectedId: config.selectedId ?? null,
     minQty: config.minQty ?? 1,
@@ -111,6 +114,11 @@ export default (config) => ({
         this.qty = Math.min(this.max, Math.max(1, value));
     },
 
+    /** Slide aktif berupa video: tombol zoom & penghitung disembunyikan agar tidak menutupi pemutar. */
+    get onVideo() {
+        return this.images[this.active]?.type === 'video';
+    },
+
     get needsVariant() {
         return this.variants.length > 0 && !this.selected;
     },
@@ -118,9 +126,18 @@ export default (config) => ({
     init() {
         // Varian/thumbnail/tombol mengganti `active` → geser jalur foto ke sana.
         this.$watch('active', (index) => {
+            this.stopVideos(index);
             this.scrollTrackTo(index);
             this.scrollThumbTo(index);
         });
+    },
+
+    /** Jeda video di slide lain (YouTube: pemutarnya dilepas). */
+    stopVideos(except = -1) {
+        this.$refs.track?.querySelectorAll('video').forEach((video) => {
+            if (video.closest('.gallery-slide') !== this.$refs.track.children[except]) video.pause();
+        });
+        if (this.playing !== except) this.playing = null;
     },
 
     go(index) {
@@ -186,17 +203,20 @@ export default (config) => ({
     },
 
     async openLightbox(index = this.active) {
-        if (!this.images.length || this.lightboxOpening) return;
+        // Lightbox hanya foto: indeks galeri (foto + video) dipetakan ke indeks foto.
+        const photos = this.images.map((item, i) => ({ ...item, galleryIndex: i })).filter((item) => item.type !== 'video');
+        if (!photos.length || this.lightboxOpening) return;
         this.lightboxOpening = true;
+        this.stopVideos();
         try {
             const [{ default: PhotoSwipe }, sizes] = await Promise.all([
                 import('photoswipe'),
-                Promise.all(this.images.map((image) => imageSize(image.url))),
+                Promise.all(photos.map((photo) => imageSize(photo.url))),
                 import('photoswipe/style.css'),
             ]);
             const pswp = new PhotoSwipe({
-                dataSource: this.images.map((image, i) => ({ src: image.url, ...sizes[i], alt: `Foto ${i + 1}` })),
-                index,
+                dataSource: photos.map((photo, i) => ({ src: photo.url, ...sizes[i], alt: `Foto ${i + 1}` })),
+                index: Math.max(0, photos.findIndex((photo) => photo.galleryIndex >= index)),
                 bgOpacity: 0.94,
                 showHideAnimationType: 'fade',
                 wheelToZoom: true,
@@ -214,7 +234,7 @@ export default (config) => ({
                 returnFocus: false,
             });
             pswp.on('change', () => {
-                this.active = pswp.currIndex;
+                this.active = photos[pswp.currIndex].galleryIndex;
             });
             pswp.on('destroy', () => {
                 this.$refs.track?.children[this.active]?.focus({ preventScroll: true });
@@ -232,7 +252,7 @@ export default (config) => ({
         if (variant.stock < 1) return;
         this.selectedId = variant.id;
         this.qty = Math.min(this.qty, Math.max(1, variant.stock));
-        const imageIndex = this.images.findIndex((image) => image.id === variant.image_id);
+        const imageIndex = this.images.findIndex((item) => item.type === 'image' && item.id === variant.image_id);
         if (imageIndex >= 0) this.active = imageIndex;
     },
 

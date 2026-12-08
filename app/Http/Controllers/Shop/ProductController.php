@@ -93,7 +93,7 @@ class ProductController extends Controller
         $star = in_array($request->integer('bintang'), range(1, 5), true) ? $request->integer('bintang') : null;
 
         return InfiniteScroll::respond($request, view('shop.products.show', [
-            'product' => $product->load(['category.parent', 'images', 'activeVariants.image']),
+            'product' => $product->load(['category.parent', 'images', 'videos', 'activeVariants.image']),
             'related' => Product::active()
                 ->where('category_id', $product->category_id)
                 ->with('category')

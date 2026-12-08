@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\ProductVideo;
 use App\Services\Catalog\Wholesale;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -100,6 +101,19 @@ class ProductRequest extends FormRequest
             'image_order.*' => ['integer'],
             'remove_images' => ['nullable', 'array'],
             'remove_images.*' => ['integer'],
+
+            'videos' => ['nullable', 'array', 'max:'.self::maxVideos()],
+            'videos.*' => ['file', 'mimetypes:'.implode(',', ProductVideo::MIMETYPES), 'max:'.ProductVideo::maxUploadKb()],
+            'video_links' => ['nullable', 'array', 'max:'.self::maxVideos()],
+            'video_links.*' => ['nullable', 'string', 'max:255', function (string $attribute, mixed $value, \Closure $fail) {
+                if (filled($value) && ! ProductVideo::youtubeId($value)) {
+                    $fail('Link video harus link YouTube, mis. https://youtu.be/abc123XYZ00 atau youtube.com/shorts/…');
+                }
+            }],
+            'video_order' => ['nullable', 'array'],
+            'video_order.*' => ['integer'],
+            'remove_videos' => ['nullable', 'array'],
+            'remove_videos.*' => ['integer'],
         ];
     }
 
@@ -117,6 +131,13 @@ class ProductRequest extends FormRequest
             $existing = $product ? $product->images()->whereKeyNot($this->input('remove_images', []))->count() : 0;
             if ($existing + count($this->file('images', [])) > self::MAX_IMAGES) {
                 $validator->errors()->add('images', 'Maksimal '.self::MAX_IMAGES.' foto per produk.');
+            }
+
+            // Batas jumlah video (unggahan + YouTube) setelah ditambah & dikurangi.
+            $existingVideos = $product ? $product->videos()->whereKeyNot($this->input('remove_videos', []))->count() : 0;
+            $newVideos = count($this->file('videos', [])) + count(array_filter((array) $this->input('video_links', []), 'filled'));
+            if ($existingVideos + $newVideos > self::maxVideos()) {
+                $validator->errors()->add('videos', 'Maksimal '.self::maxVideos().' video per produk.');
             }
 
             // Produk aktif harus punya harga, supaya tidak bisa dibeli gratis (Rp0).
@@ -153,6 +174,11 @@ class ProductRequest extends FormRequest
                 }
             }
         }];
+    }
+
+    public static function maxVideos(): int
+    {
+        return max(1, (int) config('shop.product_videos.max', 5));
     }
 
     /** Cek urutan tingkat grosir: jumlah naik, harga turun & di bawah harga normal. */
@@ -207,6 +233,9 @@ class ProductRequest extends FormRequest
             'min_order_qty' => 'minimal pembelian',
             'images' => 'foto produk',
             'images.*' => 'foto produk',
+            'videos' => 'video produk',
+            'videos.*' => 'video produk',
+            'video_links.*' => 'link video',
         ];
     }
 
@@ -216,6 +245,9 @@ class ProductRequest extends FormRequest
             'variants.required' => 'Tambahkan minimal satu varian, atau matikan opsi varian.',
             'variants.*.name.distinct' => 'Nama varian tidak boleh sama.',
             'variants.*.sku.distinct' => 'SKU varian tidak boleh sama.',
+            'videos.*.uploaded' => 'Video gagal diunggah. Ukuran maksimal '.round(ProductVideo::maxUploadKb() / 1024).' MB per video.',
+            'videos.*.mimetypes' => 'Format video harus MP4, WebM, atau MOV.',
+            'videos.*.max' => 'Ukuran video maksimal '.round(ProductVideo::maxUploadKb() / 1024).' MB.',
         ];
     }
 }
