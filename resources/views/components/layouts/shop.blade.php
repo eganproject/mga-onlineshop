@@ -331,28 +331,28 @@
                     <div class="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:col-span-7">
                         <div>
                             <h3 class="eyebrow text-white/40">Belanja</h3>
-                            <ul class="mt-3 text-sm text-white/80 lg:mt-4 lg:space-y-2.5">
-                                <li><a href="{{ route('products.index') }}" class="inline-flex min-h-11 items-center hover:text-white hover:underline hover:underline-offset-4 lg:min-h-0">Semua produk</a></li>
+                            <ul class="mt-2 text-sm text-white/80 lg:mt-4 lg:space-y-2.5">
+                                <li><a href="{{ route('products.index') }}" class="inline-block py-2.5 leading-snug hover:text-white hover:underline hover:underline-offset-4 lg:py-0">Semua produk</a></li>
                                 @foreach ($navCategories->take(5) as $category)
-                                    <li><a href="{{ route('products.index', ['kategori' => $category->slug]) }}" class="inline-flex min-h-11 items-center hover:text-white hover:underline hover:underline-offset-4 lg:min-h-0">{{ $category->name }}</a></li>
+                                    <li><a href="{{ route('products.index', ['kategori' => $category->slug]) }}" class="inline-block py-2.5 leading-snug hover:text-white hover:underline hover:underline-offset-4 lg:py-0">{{ $category->name }}</a></li>
                                 @endforeach
                             </ul>
                         </div>
                         <div>
                             <h3 class="eyebrow text-white/40">Bantuan</h3>
-                            <ul class="mt-3 text-sm text-white/80 lg:mt-4 lg:space-y-2.5">
-                                <li><a href="{{ $user?->isAdmin() ? route($user->can('orders.view') ? 'admin.orders.index' : 'admin.dashboard') : ($user ? route('account.orders.index') : route('login')) }}" class="inline-flex min-h-11 items-center hover:text-white hover:underline hover:underline-offset-4 lg:min-h-0">Pesanan saya</a></li>
-                                <li><a href="{{ $accountUrl }}" class="inline-flex min-h-11 items-center hover:text-white hover:underline hover:underline-offset-4 lg:min-h-0">Akun saya</a></li>
-                                <li><a href="{{ route('cart.index') }}" class="inline-flex min-h-11 items-center hover:text-white hover:underline hover:underline-offset-4 lg:min-h-0">Keranjang</a></li>
-                                <li><a href="{{ route('articles.index') }}" class="inline-flex min-h-11 items-center hover:text-white hover:underline hover:underline-offset-4 lg:min-h-0">Artikel &amp; tips</a></li>
+                            <ul class="mt-2 text-sm text-white/80 lg:mt-4 lg:space-y-2.5">
+                                <li><a href="{{ $user?->isAdmin() ? route($user->can('orders.view') ? 'admin.orders.index' : 'admin.dashboard') : ($user ? route('account.orders.index') : route('login')) }}" class="inline-block py-2.5 leading-snug hover:text-white hover:underline hover:underline-offset-4 lg:py-0">Pesanan saya</a></li>
+                                <li><a href="{{ $accountUrl }}" class="inline-block py-2.5 leading-snug hover:text-white hover:underline hover:underline-offset-4 lg:py-0">Akun saya</a></li>
+                                <li><a href="{{ route('cart.index') }}" class="inline-block py-2.5 leading-snug hover:text-white hover:underline hover:underline-offset-4 lg:py-0">Keranjang</a></li>
+                                <li><a href="{{ route('articles.index') }}" class="inline-block py-2.5 leading-snug hover:text-white hover:underline hover:underline-offset-4 lg:py-0">Artikel &amp; tips</a></li>
                                 @if (config('shop.whatsapp'))
-                                    <li><a href="https://wa.me/{{ config('shop.whatsapp') }}" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center hover:text-white hover:underline hover:underline-offset-4 lg:min-h-0">WhatsApp</a></li>
+                                    <li><a href="https://wa.me/{{ config('shop.whatsapp') }}" target="_blank" rel="noopener" class="inline-block py-2.5 leading-snug hover:text-white hover:underline hover:underline-offset-4 lg:py-0">WhatsApp</a></li>
                                 @endif
                             </ul>
                         </div>
                         <div class="col-span-2 sm:col-span-1">
                             <h3 class="eyebrow text-white/40">Kenapa MGA</h3>
-                            <ul class="mt-3 text-sm text-white/80 lg:mt-4 lg:space-y-2.5">
+                            <ul class="mt-2 text-sm text-white/80 lg:mt-4 lg:space-y-2.5">
                                 <li class="flex min-h-9 items-center gap-2 lg:min-h-0"><x-icon name="shield" class="size-4 text-white/50" /> Original & bergaransi</li>
                                 <li class="flex min-h-9 items-center gap-2 lg:min-h-0"><x-icon name="truck" class="size-4 text-white/50" /> Kirim se-Indonesia</li>
                                 <li class="flex min-h-9 items-center gap-2 lg:min-h-0"><x-icon name="lock" class="size-4 text-white/50" /> Pembayaran aman</li>

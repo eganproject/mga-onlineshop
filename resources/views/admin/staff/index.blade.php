@@ -13,18 +13,21 @@
                 <x-icon name="search" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-400" />
                 <input type="search" name="q" value="{{ request('q') }}" placeholder="Nama atau email..." class="input pl-10">
             </div>
-            <select name="jabatan" class="input sm:w-52" x-data x-searchable aria-label="Filter jabatan">
-                <option value="">Semua jabatan</option>
-                @foreach ($roles as $role)
-                    <option value="{{ $role->key }}" @selected(request('jabatan') === $role->key)>{{ $role->label() }}</option>
-                @endforeach
-            </select>
-            <select name="status" class="input sm:w-40" aria-label="Filter status akun">
-                <option value="">Semua status</option>
-                <option value="aktif" @selected(request('status') === 'aktif')>Aktif</option>
-                <option value="nonaktif" @selected(request('status') === 'nonaktif')>Nonaktif</option>
-            </select>
-            @if (request()->hasAny(['q', 'jabatan', 'status']))
+            <x-admin.more-filters :count="collect(request()->only(['jabatan', 'status']))->filter()->count()">
+                <select name="jabatan" class="input sm:w-52" x-data x-searchable aria-label="Filter jabatan">
+                    <option value="">Semua jabatan</option>
+                    @foreach ($roles as $role)
+                        <option value="{{ $role->key }}" @selected(request('jabatan') === $role->key)>{{ $role->label() }}</option>
+                    @endforeach
+                </select>
+                <select name="status" class="input sm:w-40" aria-label="Filter status akun">
+                    <option value="">Semua status</option>
+                    <option value="aktif" @selected(request('status') === 'aktif')>Aktif</option>
+                    <option value="nonaktif" @selected(request('status') === 'nonaktif')>Nonaktif</option>
+                </select>
+            
+            </x-admin.more-filters>
+@if (request()->hasAny(['q', 'jabatan', 'status']))
                 <a href="{{ route('admin.staff.index') }}" class="btn btn-ghost shrink-0" title="Hapus filter"><x-icon name="x" class="size-4" /> <span class="sm:sr-only">Hapus filter</span></a>
             @endif
         </form>

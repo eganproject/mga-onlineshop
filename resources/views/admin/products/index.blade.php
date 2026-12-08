@@ -14,21 +14,24 @@
                 <x-icon name="search" class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-stone-400" />
                 <input type="search" name="q" value="{{ request('q') }}" placeholder="Cari nama atau SKU..." class="input pl-10">
             </div>
-            <x-form.category-select name="kategori" :categories="$categories" :selected="request('kategori')" placeholder="Semua kategori"
-                                    wrapper-class="sm:w-56" aria-label="Filter kategori" />
-            <select name="status" class="input sm:w-44" x-searchable aria-label="Filter status">
-                <option value="">Semua status</option>
-                @foreach (['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif', 'unggulan' => 'Unggulan', 'stok-menipis' => 'Stok menipis', 'stok-habis' => 'Stok habis'] as $value => $label)
-                    <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
-            <select name="jenis" class="input sm:w-52" aria-label="Filter jenis produk">
-                <option value="">Semua jenis</option>
-                @foreach ($types as $value => $label)
-                    <option value="{{ $value }}" @selected(request('jenis') === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
-            @if (request()->hasAny(['q', 'kategori', 'status', 'jenis']))
+            <x-admin.more-filters :count="collect(request()->only(['kategori', 'status', 'jenis']))->filter()->count()">
+                <x-form.category-select name="kategori" :categories="$categories" :selected="request('kategori')" placeholder="Semua kategori"
+                                        wrapper-class="sm:w-56" aria-label="Filter kategori" />
+                <select name="status" class="input sm:w-44" x-searchable aria-label="Filter status">
+                    <option value="">Semua status</option>
+                    @foreach (['aktif' => 'Aktif', 'nonaktif' => 'Nonaktif', 'unggulan' => 'Unggulan', 'stok-menipis' => 'Stok menipis', 'stok-habis' => 'Stok habis'] as $value => $label)
+                        <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <select name="jenis" class="input sm:w-52" aria-label="Filter jenis produk">
+                    <option value="">Semua jenis</option>
+                    @foreach ($types as $value => $label)
+                        <option value="{{ $value }}" @selected(request('jenis') === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            
+            </x-admin.more-filters>
+@if (request()->hasAny(['q', 'kategori', 'status', 'jenis']))
                 <a href="{{ route('admin.products.index') }}" class="btn btn-ghost shrink-0" title="Hapus filter"><x-icon name="x" class="size-4" /> <span class="sm:sr-only">Hapus filter</span></a>
             @endif
         </form>
